@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eKidz Adventure Club — Financial Model</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f6f9; color: #222; font-size: 15px; }
+
+  .header { background: #1D4E89; color: #fff; padding: 28px 32px 20px; }
+  .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 13px; opacity: 0.8; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media(max-width: 750px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .card { background: #fff; border: 1px solid #dde3ed; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; font-weight: 700; color: #1D4E89; margin-bottom: 14px; border-bottom: 2px solid #e8eef7; padding-bottom: 8px; }
+
+  .metric { background: #f0f4fb; border-radius: 8px; padding: 14px 16px; text-align: center; }
+  .metric-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .metric-value { font-size: 24px; font-weight: 700; }
+  .pos { color: #1D6A3A; }
+  .neg { color: #c0392b; }
+  .warn { color: #b7770d; }
+  .blue { color: #1D4E89; }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+  .slider-row label { font-size: 13px; color: #555; min-width: 220px; }
+  .slider-row input[type=range] { flex: 1; accent-color: #1D4E89; cursor: pointer; }
+  .slider-val { font-size: 13px; font-weight: 700; color: #1D4E89; min-width: 82px; text-align: right; }
+
+  .scenario-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .scenario-btn { padding: 8px 16px; border: 2px solid #ccc; border-radius: 20px; background: #fff;
+    color: #555; font-size: 12px; cursor: pointer; font-family: Arial, sans-serif; font-weight: 600;
+    transition: all 0.15s; line-height: 1.4; }
+  .scenario-btn:hover { border-color: #1D4E89; color: #1D4E89; }
+  .scenario-btn.active { border-color: #1D4E89; background: #1D4E89; color: #fff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #1D4E89; color: #fff; padding: 8px 10px; text-align: left; font-weight: 700; }
+  td { padding: 7px 10px; border-bottom: 1px solid #eee; color: #444; }
+  tr:nth-child(even) td { background: #f8f9fc; }
+  td:last-child { text-align: right; font-weight: 600; color: #222; }
+  .total-row td { background: #e8eef7 !important; font-weight: 700; color: #1D4E89; font-size: 14px; }
+
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .toggle-wrap label { font-size: 14px; font-weight: 600; color: #333; cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: #1D4E89; cursor: pointer; }
+
+  .note { font-size: 12px; color: #888; margin-top: 10px; line-height: 1.6; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-left: 6px; }
+  .badge-blue { background: #e8eef7; color: #1D4E89; }
+  .badge-green { background: #e8f5ee; color: #1D6A3A; }
+
+  .section-title { font-size: 17px; font-weight: 700; color: #1D4E89; margin: 24px 0 12px;
+    border-left: 4px solid #1D4E89; padding-left: 10px; }
+
+  .diff-row { display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid #eee; font-size: 13px; color: #555; }
+  .diff-row:last-child { border-bottom: none; }
+  .diff-val { font-weight: 700; }
+
+  .salary-sub { font-size: 11px; color: #999; display: block; margin-top: 1px; }
+
+  footer { text-align: center; padding: 24px; font-size: 12px; color: #aaa; }
+
+  .group-header { font-size: 12px; font-weight: 700; color: #1D4E89; text-transform: uppercase;
+    letter-spacing: 0.6px; margin: 16px 0 6px; padding-bottom: 4px;
+    border-bottom: 1px solid #e8eef7; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>eKidz Adventure Club — Interactive Financial Model</h1>
+  <p>Everyday Church &nbsp;|&nbsp; Belleview, FL &nbsp;|&nbsp; 2026–2027 &nbsp;|&nbsp; Program Director: Heather McGregor</p>
+</div>
+
+<div class="container">
+
+  <!-- SCENARIOS -->
+  <div class="section-title">Quick Scenarios</div>
+  <div class="scenario-bar">
+    <button class="scenario-btn" id="s_orig" onclick="setScenario(150,85,false)">Original Rates — No Vans<br><small>$150/$85 · no transport</small></button>
+    <button class="scenario-btn" id="s_vans" onclick="setScenario(150,85,true)">Original + Vans<br><small>$150/$85 · with transport</small></button>
+    <button class="scenario-btn" id="s_prem" onclick="setScenario(200,100,true)">Premium + Vans<br><small>$200/$100 · with transport</small></button>
+    <button class="scenario-btn active" id="s_max" onclick="setScenario(220,100,true)">Max Premium + Vans<br><small>$220/$100 · with transport</small></button>
+  </div>
+
+  <!-- ENROLLMENT & RATES -->
+  <div class="section-title">Revenue Controls</div>
+  <div class="card">
+    <h2>Enrollment & Rates</h2>
+    <div class="grid-2">
+      <div>
+        <div class="group-header">Summer Camp (10 weeks)</div>
+        <div class="slider-row"><label>Weekly rate per child</label><input type="range" min="150" max="250" value="220" id="summerRate" step="5" oninput="calc()"><span class="slider-val" id="summerRateVal">$220/wk</span></div>
+        <div class="slider-row"><label>Kids enrolled (max 50)</label><input type="range" min="1" max="50" value="50" id="summerKids" step="1" oninput="calc()"><span class="slider-val" id="summerKidsVal">50</span></div>
+      </div>
+      <div>
+        <div class="group-header">After-School Club (39 weeks)</div>
+        <div class="slider-row"><label>Weekly rate per child</label><input type="range" min="85" max="130" value="100" id="afterRate" step="5" oninput="calc()"><span class="slider-val" id="afterRateVal">$100/wk</span></div>
+        <div class="slider-row"><label>Kids enrolled (max 35)</label><input type="range" min="1" max="35" value="30" id="afterKids" step="1" oninput="calc()"><span class="slider-val" id="afterKidsVal">30</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPENSE CONTROLS -->
+  <div class="section-title">Expense Controls</div>
+  <div class="grid-2">
+
+    <!-- SALARIES -->
+    <div class="card">
+      <h2>Salaries</h2>
+
+      <div class="group-header">Program Director (Heather)</div>
+      <div class="slider-row">
+        <label>Summer monthly rate <span class="salary-sub">2.5 months</span></label>
+        <input type="range" min="0" max="8000" value="0" id="dirSummer" step="100" oninput="calc()">
+        <span class="slider-val" id="dirSummerVal">Volunteer</span>
+      </div>
+      <div class="slider-row">
+        <label>After-school monthly rate <span class="salary-sub">9 months</span></label>
+        <input type="range" min="0" max="8000" value="4500" id="dirAfter" step="100" oninput="calc()">
+        <span class="slider-val" id="dirAfterVal">$4,500/mo</span>
+      </div>
+      <div style="font-size:12px; color:#888; margin: 2px 0 10px 0;" id="dirTotal">Director annual total: —</div>
+
+      <div class="group-header">Lead Adventure Teacher</div>
+      <div class="slider-row">
+        <label>Summer monthly rate <span class="salary-sub">2.5 months</span></label>
+        <input type="range" min="1000" max="6000" value="3200" id="leadSummer" step="100" oninput="calc()">
+        <span class="slider-val" id="leadSummerVal">$3,200/mo</span>
+      </div>
+      <div class="slider-row">
+        <label>After-school monthly rate <span class="salary-sub">9 months</span></label>
+        <input type="range" min="1000" max="4000" value="2400" id="leadAfter" step="100" oninput="calc()">
+        <span class="slider-val" id="leadAfterVal">$2,400/mo</span>
+      </div>
+      <div style="font-size:12px; color:#888; margin: 2px 0 10px 0;" id="leadTotal">Lead Teacher annual total: —</div>
+
+      <div class="group-header">Teaching Assistant</div>
+      <div class="slider-row">
+        <label>Summer monthly rate <span class="salary-sub">2.5 months</span></label>
+        <input type="range" min="500" max="4000" value="2400" id="taSummer" step="100" oninput="calc()">
+        <span class="slider-val" id="taSummerVal">$2,400/mo</span>
+      </div>
+      <div class="slider-row">
+        <label>After-school monthly rate <span class="salary-sub">9 months</span></label>
+        <input type="range" min="500" max="3000" value="1000" id="taAfter" step="100" oninput="calc()">
+        <span class="slider-val" id="taAfterVal">$1,000/mo</span>
+      </div>
+      <div style="font-size:12px; color:#888; margin: 2px 0 4px 0;" id="taTotal">TA annual total: —</div>
+      <div style="font-size:13px; font-weight:700; color:#1D4E89; margin-top:10px; padding-top:8px; border-top:1px solid #eee;" id="salaryGrandTotal">Total salaries: —</div>
+    </div>
+
+    <!-- OPERATING EXPENSES -->
+    <div class="card">
+      <h2>Operating Expenses</h2>
+
+      <div class="group-header">Program Costs</div>
+      <div class="slider-row"><label>Operating supplies & snacks</label><input type="range" min="5000" max="30000" value="18000" id="opSupplies" step="500" oninput="calc()"><span class="slider-val" id="opSuppliesVal">$18,000</span></div>
+      <div class="slider-row"><label>Field trip budget</label><input type="range" min="0" max="25000" value="8000" id="fieldTrips" step="500" oninput="calc()"><span class="slider-val" id="fieldTripsVal">$8,000</span></div>
+      <div class="slider-row"><label>Insurance & facility maintenance</label><input type="range" min="3000" max="20000" value="8500" id="insMain" step="500" oninput="calc()"><span class="slider-val" id="insMainVal">$8,500</span></div>
+      <div class="slider-row"><label>Electricity & utilities</label><input type="range" min="2000" max="15000" value="6500" id="elec" step="250" oninput="calc()"><span class="slider-val" id="elecVal">$6,500</span></div>
+
+      <div class="group-header" style="margin-top:18px;">Van Costs</div>
+      <div class="toggle-wrap">
+        <input type="checkbox" id="vanToggle" checked onchange="calc()">
+        <label for="vanToggle">Include 2 used 12-passenger vans <span class="badge badge-blue">+ church transport</span></label>
+      </div>
+      <div id="vanControls">
+        <div class="slider-row"><label>Van purchase price (each)</label><input type="range" min="12000" max="35000" value="22000" id="vanPrice" step="500" oninput="calc()"><span class="slider-val" id="vanPriceVal">$22,000</span></div>
+        <div class="slider-row"><label>Down payment (each van)</label><input type="range" min="0" max="8000" value="2000" id="downPmt" step="500" oninput="calc()"><span class="slider-val" id="downVal">$2,000</span></div>
+        <div class="slider-row"><label>Interest rate</label><input type="range" min="5" max="15" value="8" id="intRate" step="0.5" oninput="calc()"><span class="slider-val" id="intVal">8.0%</span></div>
+        <div class="slider-row"><label>Loan term</label><input type="range" min="24" max="72" value="48" id="loanMonths" step="12" oninput="calc()"><span class="slider-val" id="loanVal">48 mo</span></div>
+        <div class="slider-row"><label>Monthly fuel (each van)</label><input type="range" min="100" max="700" value="350" id="vanFuel" step="25" oninput="calc()"><span class="slider-val" id="vanFuelVal">$350/mo</span></div>
+        <div class="slider-row"><label>Annual insurance (each van)</label><input type="range" min="1500" max="5000" value="2800" id="vanIns" step="100" oninput="calc()"><span class="slider-val" id="vanInsVal">$2,800/yr</span></div>
+        <div class="slider-row"><label>Annual upkeep reserve (each van)</label><input type="range" min="500" max="4000" value="1500" id="vanMaint" step="100" oninput="calc()"><span class="slider-val" id="vanMaintVal">$1,500/yr</span></div>
+        <div style="font-size:13px; font-weight:700; color:#1D4E89; margin-top:10px; padding-top:8px; border-top:1px solid #eee;" id="vanTotal">Total van cost per year: —</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY METRICS -->
+  <div class="section-title">Financial Summary</div>
+  <div class="grid-4" style="margin-bottom:16px;">
+    <div class="metric"><div class="metric-label">Gross Revenue</div><div class="metric-value blue" id="m_rev">—</div></div>
+    <div class="metric"><div class="metric-label">Total Expenses</div><div class="metric-value" id="m_exp">—</div></div>
+    <div class="metric"><div class="metric-label">Net Surplus</div><div class="metric-value" id="m_surplus">—</div></div>
+    <div class="metric"><div class="metric-label">Total Church Benefit</div><div class="metric-value" id="m_benefit">—</div></div>
+  </div>
+
+  <!-- BREAKDOWNS -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>Revenue Breakdown</h2>
+      <table>
+        <tr><th>Source</th><th>Amount</th></tr>
+        <tr><td id="r1_label">Summer camp</td><td id="r1">—</td></tr>
+        <tr><td id="r2_label">After-school</td><td id="r2">—</td></tr>
+        <tr class="total-row"><td>Total Revenue</td><td id="r3">—</td></tr>
+      </table>
+      <p class="note" id="breakEvenNote" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="card">
+      <h2>Expense Breakdown</h2>
+      <table>
+        <tr><th>Category</th><th>Annual</th></tr>
+        <tr><td>Director salary</td><td id="ex_dir">—</td></tr>
+        <tr><td>Lead Teacher salary</td><td id="ex_lead">—</td></tr>
+        <tr><td>Teaching Assistant salary</td><td id="ex_ta">—</td></tr>
+        <tr><td>Operating supplies & snacks</td><td id="ex_op">—</td></tr>
+        <tr><td>Field trips</td><td id="ex_ft">—</td></tr>
+        <tr><td>Insurance & maintenance</td><td id="ex_ins">—</td></tr>
+        <tr><td>Electricity & utilities</td><td id="ex_elec">—</td></tr>
+        <tr id="van_loan_row"><td>Van loan payments (2 vans)</td><td id="ex_vl">—</td></tr>
+        <tr id="van_fuel_row"><td>Van fuel (2 vans)</td><td id="ex_vf">—</td></tr>
+        <tr id="van_ins_row"><td>Van insurance (2 vans)</td><td id="ex_vi">—</td></tr>
+        <tr id="van_maint_row"><td>Van upkeep (2 vans)</td><td id="ex_vm">—</td></tr>
+        <tr class="total-row"><td>Total Expenses</td><td id="ex_total">—</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- SALARY DETAIL TABLE -->
+  <div class="card">
+    <h2>Salary Detail — Annual Breakdown</h2>
+    <table>
+      <tr><th>Role</th><th>Summer Rate</th><th>Summer Total (2.5 mo)</th><th>After-School Rate</th><th>After-School Total (9 mo)</th><th>Annual Total</th></tr>
+      <tr>
+        <td>Program Director (Heather)</td>
+        <td id="st_dirSr">—</td><td id="st_dirSt">—</td>
+        <td id="st_dirAr">—</td><td id="st_dirAt">—</td>
+        <td id="st_dirAnn">—</td>
+      </tr>
+      <tr>
+        <td>Lead Adventure Teacher</td>
+        <td id="st_leadSr">—</td><td id="st_leadSt">—</td>
+        <td id="st_leadAr">—</td><td id="st_leadAt">—</td>
+        <td id="st_leadAnn">—</td>
+      </tr>
+      <tr>
+        <td>Teaching Assistant</td>
+        <td id="st_taSr">—</td><td id="st_taSt">—</td>
+        <td id="st_taAr">—</td><td id="st_taAt">—</td>
+        <td id="st_taAnn">—</td>
+      </tr>
+      <tr class="total-row">
+        <td>Total Salaries</td>
+        <td></td><td id="st_summerTotal">—</td>
+        <td></td><td id="st_afterTotal">—</td>
+        <td id="st_grandTotal">—</td>
+      </tr>
+    </table>
+    <p class="note">Summer season = 2.5 months (June 1 – Aug 7). After-school season = 9 months (Aug 10 – May 27). Director is currently set as volunteer for summer.</p>
+  </div>
+
+  <!-- CHURCH BENEFIT & COMPARISON -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>Church Benefit Summary</h2>
+      <table>
+        <tr><th>Component</th><th>Amount</th></tr>
+        <tr><td>Program net surplus</td><td id="b1">—</td></tr>
+        <tr><td>Salary savings (Heather volunteer)</td><td id="b_savings">—</td></tr>
+        <tr class="total-row"><td>Total Annual Church Benefit</td><td id="b2">—</td></tr>
+      </table>
+      <p class="note" id="churchNote" style="margin-top:10px;"></p>
+    </div>
+    <div class="card">
+      <h2>vs. Original Proposal (no vans, $150/$85)</h2>
+      <div class="diff-row"><span>Revenue change</span><span class="diff-val" id="d_rev">—</span></div>
+      <div class="diff-row"><span>Expense change</span><span class="diff-val" id="d_exp">—</span></div>
+      <div class="diff-row"><span>Surplus change</span><span class="diff-val" id="d_surplus">—</span></div>
+      <div class="diff-row"><span>Break-even (current settings)</span><span class="diff-val" id="d_break">—</span></div>
+      <div class="diff-row"><span>Break-even (original proposal)</span><span>~18–25 kids</span></div>
+    </div>
+  </div>
+
+  <!-- FORECAST TABLE -->
+  <div class="card">
+    <h2>Annual Financial Forecast — Enrollment Scenarios (at current rates & expenses)</h2>
+    <table>
+      <tr><th>Summer / After-School Enrollment</th><th>Annual Revenue</th><th>Estimated Surplus</th><th>Total Church Benefit</th></tr>
+      <tr><td id="fc1_label">—</td><td id="fc1_rev">—</td><td id="fc1_sur">—</td><td id="fc1_ben">—</td></tr>
+      <tr><td id="fc2_label">—</td><td id="fc2_rev">—</td><td id="fc2_sur">—</td><td id="fc2_ben">—</td></tr>
+      <tr><td id="fc3_label">—</td><td id="fc3_rev">—</td><td id="fc3_sur">—</td><td id="fc3_ben">—</td></tr>
+      <tr class="total-row"><td id="fc4_label">—</td><td id="fc4_rev">—</td><td id="fc4_sur">—</td><td id="fc4_ben">—</td></tr>
+    </table>
+    <p class="note">Fiscal guardrail: prorated salary model protects the church — enrollment is low, salaries scale; enrollment is high, church receives surplus. No tithe money required.</p>
+  </div>
+
+</div>
+<footer>eKidz Adventure Club · Everyday Church · Prepared by Heather McGregor · 2026</footer>
+
+<script>
+function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+function fmtMo(n) { return n === 0 ? 'Volunteer' : fmt(n) + '/mo'; }
+function fmtDiff(n) { return (n >= 0 ? '+' : '') + fmt(n); }
+
+function calcLoan(principal, rate, months) {
+  if (principal <= 0) return 0;
+  const r = (rate / 100) / 12;
+  if (r === 0) return principal / months;
+  return principal * (r * Math.pow(1+r,months)) / (Math.pow(1+r,months) - 1);
+}
+
+function computeExpenses(inputs) {
+  const { dirSummer, dirAfter, leadSummer, leadAfter, taSummer, taAfter,
+          opSupplies, fieldTrips, insMain, elec, useVans,
+          vanPrice, downPmt, intRate, loanMonths, vanFuel, vanIns, vanMaint } = inputs;
+
+  const dirAnn = dirSummer * 2.5 + dirAfter * 9;
+  const leadAnn = leadSummer * 2.5 + leadAfter * 9;
+  const taAnn = taSummer * 2.5 + taAfter * 9;
+  const totalSalaries = dirAnn + leadAnn + taAnn;
+
+  const principal = (vanPrice - downPmt) * 2;
+  const monthlyPmt = calcLoan(principal, intRate, loanMonths);
+  const annualLoan = monthlyPmt * 12;
+  const annualFuel = vanFuel * 12 * 2;
+  const annualVanIns = vanIns * 2;
+  const annualVanMaint = vanMaint * 2;
+  const totalVanCost = useVans ? annualLoan + annualFuel + annualVanIns + annualVanMaint : 0;
+
+  const totalExpenses = totalSalaries + opSupplies + fieldTrips + insMain + elec + totalVanCost;
+
+  return { dirAnn, leadAnn, taAnn, totalSalaries, annualLoan, annualFuel,
+           annualVanIns, annualVanMaint, totalVanCost, totalExpenses, monthlyPmt };
+}
+
+function computeRevenue(summerKids, summerRate, afterKids, afterRate) {
+  const summerRev = summerKids * summerRate * 10;
+  const afterRev = afterKids * afterRate * 39;
+  return { summerRev, afterRev, grossRevenue: summerRev + afterRev };
+}
+
+function setScenario(sr, ar, vans) {
+  document.getElementById('summerRate').value = sr;
+  document.getElementById('afterRate').value = ar;
+  document.getElementById('vanToggle').checked = vans;
+  calc();
+}
+
+function getInputs() {
+  return {
+    summerRate: parseInt(document.getElementById('summerRate').value),
+    afterRate: parseInt(document.getElementById('afterRate').value),
+    summerKids: parseInt(document.getElementById('summerKids').value),
+    afterKids: parseInt(document.getElementById('afterKids').value),
+    dirSummer: parseInt(document.getElementById('dirSummer').value),
+    dirAfter: parseInt(document.getElementById('dirAfter').value),
+    leadSummer: parseInt(document.getElementById('leadSummer').value),
+    leadAfter: parseInt(document.getElementById('leadAfter').value),
+    taSummer: parseInt(document.getElementById('taSummer').value),
+    taAfter: parseInt(document.getElementById('taAfter').value),
+    opSupplies: parseInt(document.getElementById('opSupplies').value),
+    fieldTrips: parseInt(document.getElementById('fieldTrips').value),
+    insMain: parseInt(document.getElementById('insMain').value),
+    elec: parseInt(document.getElementById('elec').value),
+    useVans: document.getElementById('vanToggle').checked,
+    vanPrice: parseInt(document.getElementById('vanPrice').value),
+    downPmt: parseInt(document.getElementById('downPmt').value),
+    intRate: parseFloat(document.getElementById('intRate').value),
+    loanMonths: parseInt(document.getElementById('loanMonths').value),
+    vanFuel: parseInt(document.getElementById('vanFuel').value),
+    vanIns: parseInt(document.getElementById('vanIns').value),
+    vanMaint: parseInt(document.getElementById('vanMaint').value),
+  };
+}
+
+function calc() {
+  const inp = getInputs();
+  const { summerRate, afterRate, summerKids, afterKids } = inp;
+
+  // Update all display labels
+  document.getElementById('summerRateVal').textContent = '$' + summerRate + '/wk';
+  document.getElementById('afterRateVal').textContent = '$' + afterRate + '/wk';
+  document.getElementById('summerKidsVal').textContent = summerKids;
+  document.getElementById('afterKidsVal').textContent = afterKids;
+  document.getElementById('dirSummerVal').textContent = inp.dirSummer === 0 ? 'Volunteer' : fmt(inp.dirSummer) + '/mo';
+  document.getElementById('dirAfterVal').textContent = fmt(inp.dirAfter) + '/mo';
+  document.getElementById('leadSummerVal').textContent = fmt(inp.leadSummer) + '/mo';
+  document.getElementById('leadAfterVal').textContent = fmt(inp.leadAfter) + '/mo';
+  document.getElementById('taSummerVal').textContent = fmt(inp.taSummer) + '/mo';
+  document.getElementById('taAfterVal').textContent = fmt(inp.taAfter) + '/mo';
+  document.getElementById('opSuppliesVal').textContent = fmt(inp.opSupplies);
+  document.getElementById('fieldTripsVal').textContent = fmt(inp.fieldTrips);
+  document.getElementById('insMainVal').textContent = fmt(inp.insMain);
+  document.getElementById('elecVal').textContent = fmt(inp.elec);
+  document.getElementById('vanPriceVal').textContent = fmt(inp.vanPrice);
+  document.getElementById('downVal').textContent = fmt(inp.downPmt);
+  document.getElementById('intVal').textContent = inp.intRate.toFixed(1) + '%';
+  document.getElementById('loanVal').textContent = inp.loanMonths + ' mo';
+  document.getElementById('vanFuelVal').textContent = fmt(inp.vanFuel) + '/mo';
+  document.getElementById('vanInsVal').textContent = fmt(inp.vanIns) + '/yr';
+  document.getElementById('vanMaintVal').textContent = fmt(inp.vanMaint) + '/yr';
+
+  // Compute
+  const exp = computeExpenses(inp);
+  const rev = computeRevenue(summerKids, summerRate, afterKids, afterRate);
+  const { summerRev, afterRev, grossRevenue } = rev;
+  const { dirAnn, leadAnn, taAnn, totalSalaries, annualLoan, annualFuel,
+          annualVanIns, annualVanMaint, totalVanCost, totalExpenses, monthlyPmt } = exp;
+
+  const netSurplus = grossRevenue - totalExpenses;
+  // Salary savings = what Heather would otherwise earn if fully paid
+  const heatherFullAnnual = 4500 * 9 + 4500 * 2.5; // baseline if paid same rate both seasons
+  const salarySavings = dirAnn === 0 ? 10400 : Math.max(0, heatherFullAnnual - dirAnn);
+  const totalBenefit = netSurplus + salarySavings;
+
+  // Scenario buttons
+  ['s_orig','s_vans','s_prem','s_max'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (!inp.useVans && summerRate===150 && afterRate===85) document.getElementById('s_orig').classList.add('active');
+  else if (inp.useVans && summerRate===150 && afterRate===85) document.getElementById('s_vans').classList.add('active');
+  else if (inp.useVans && summerRate===200 && afterRate===100) document.getElementById('s_prem').classList.add('active');
+  else if (inp.useVans && summerRate===220 && afterRate===100) document.getElementById('s_max').classList.add('active');
+
+  // Van controls opacity
+  document.getElementById('vanControls').style.opacity = inp.useVans ? '1' : '0.4';
+
+  // Summary metrics
+  document.getElementById('m_rev').textContent = fmt(grossRevenue);
+  document.getElementById('m_exp').textContent = fmt(totalExpenses);
+
+  const sEl = document.getElementById('m_surplus');
+  sEl.textContent = fmt(netSurplus);
+  sEl.className = 'metric-value ' + (netSurplus > 10000 ? 'pos' : netSurplus > 0 ? 'warn' : 'neg');
+
+  const bEl = document.getElementById('m_benefit');
+  bEl.textContent = fmt(totalBenefit);
+  bEl.className = 'metric-value ' + (totalBenefit > 15000 ? 'pos' : totalBenefit > 0 ? 'warn' : 'neg');
+
+  // Revenue table
+  document.getElementById('r1_label').textContent = summerKids + ' kids × $' + summerRate + '/wk × 10 wks';
+  document.getElementById('r2_label').textContent = afterKids + ' kids × $' + afterRate + '/wk × 39 wks';
+  document.getElementById('r1').textContent = fmt(summerRev);
+  document.getElementById('r2').textContent = fmt(afterRev);
+  document.getElementById('r3').textContent = fmt(grossRevenue);
+
+  // Expense breakdown
+  document.getElementById('ex_dir').textContent = dirAnn === 0 ? 'Volunteer ($0)' : fmt(dirAnn);
+  document.getElementById('ex_lead').textContent = fmt(leadAnn);
+  document.getElementById('ex_ta').textContent = fmt(taAnn);
+  document.getElementById('ex_op').textContent = fmt(inp.opSupplies);
+  document.getElementById('ex_ft').textContent = fmt(inp.fieldTrips);
+  document.getElementById('ex_ins').textContent = fmt(inp.insMain);
+  document.getElementById('ex_elec').textContent = fmt(inp.elec);
+  document.getElementById('ex_vl').textContent = fmt(annualLoan);
+  document.getElementById('ex_vf').textContent = fmt(annualFuel);
+  document.getElementById('ex_vi').textContent = fmt(annualVanIns);
+  document.getElementById('ex_vm').textContent = fmt(annualVanMaint);
+  document.getElementById('ex_total').textContent = fmt(totalExpenses);
+
+  ['van_loan_row','van_fuel_row','van_ins_row','van_maint_row'].forEach(id => {
+    document.getElementById(id).style.display = inp.useVans ? '' : 'none';
+  });
+
+  // Salary inline totals
+  document.getElementById('dirTotal').textContent = 'Director annual total: ' + (dirAnn === 0 ? '$0 (volunteer)' : fmt(dirAnn));
+  document.getElementById('leadTotal').textContent = 'Lead Teacher annual total: ' + fmt(leadAnn);
+  document.getElementById('taTotal').textContent = 'Teaching Assistant annual total: ' + fmt(taAnn);
+  document.getElementById('salaryGrandTotal').textContent = 'Total salaries: ' + fmt(totalSalaries);
+  document.getElementById('vanTotal').textContent = 'Total van cost per year: ' + fmt(totalVanCost);
+
+  // Salary detail table
+  document.getElementById('st_dirSr').textContent = inp.dirSummer === 0 ? 'Volunteer' : fmt(inp.dirSummer) + '/mo';
+  document.getElementById('st_dirSt').textContent = inp.dirSummer === 0 ? '$0' : fmt(inp.dirSummer * 2.5);
+  document.getElementById('st_dirAr').textContent = fmt(inp.dirAfter) + '/mo';
+  document.getElementById('st_dirAt').textContent = fmt(inp.dirAfter * 9);
+  document.getElementById('st_dirAnn').textContent = dirAnn === 0 ? '$0 (volunteer summer)' : fmt(dirAnn);
+
+  document.getElementById('st_leadSr').textContent = fmt(inp.leadSummer) + '/mo';
+  document.getElementById('st_leadSt').textContent = fmt(inp.leadSummer * 2.5);
+  document.getElementById('st_leadAr').textContent = fmt(inp.leadAfter) + '/mo';
+  document.getElementById('st_leadAt').textContent = fmt(inp.leadAfter * 9);
+  document.getElementById('st_leadAnn').textContent = fmt(leadAnn);
+
+  document.getElementById('st_taSr').textContent = fmt(inp.taSummer) + '/mo';
+  document.getElementById('st_taSt').textContent = fmt(inp.taSummer * 2.5);
+  document.getElementById('st_taAr').textContent = fmt(inp.taAfter) + '/mo';
+  document.getElementById('st_taAt').textContent = fmt(inp.taAfter * 9);
+  document.getElementById('st_taAnn').textContent = fmt(taAnn);
+
+  const summerSalaryTotal = inp.dirSummer * 2.5 + inp.leadSummer * 2.5 + inp.taSummer * 2.5;
+  const afterSalaryTotal = inp.dirAfter * 9 + inp.leadAfter * 9 + inp.taAfter * 9;
+  document.getElementById('st_summerTotal').textContent = fmt(summerSalaryTotal);
+  document.getElementById('st_afterTotal').textContent = fmt(afterSalaryTotal);
+  document.getElementById('st_grandTotal').textContent = fmt(totalSalaries);
+
+  // Church benefit
+  document.getElementById('b1').textContent = fmt(netSurplus);
+  document.getElementById('b_savings').textContent = fmt(salarySavings) + (dirAnn === 0 ? ' (full volunteer)' : ' (partial volunteer savings)');
+  document.getElementById('b2').textContent = fmt(totalBenefit);
+
+  document.getElementById('churchNote').textContent =
+    totalBenefit > 30000 ? `Strong return at this enrollment. Church nets ${fmt(totalBenefit)}/yr — a significant ministry investment paying for itself.`
+    : netSurplus >= 0 ? `Program is self-sustaining. Increase enrollment or adjust rates to grow the surplus further.`
+    : `Program is running a deficit of ${fmt(Math.abs(netSurplus))}. Consider increasing rates or enrollment to break even.`;
+
+  // Break-even
+  const fixedAfterRev = afterKids * afterRate * 39;
+  const neededSummerRev = totalExpenses - fixedAfterRev;
+  const breakEven = Math.max(1, Math.ceil(neededSummerRev / (summerRate * 10)));
+  document.getElementById('breakEvenNote').textContent =
+    breakEven <= summerKids
+      ? `✓ Exceeding break-even by ${summerKids - breakEven} kids. Break-even = ${breakEven} summer kids at current settings.`
+      : `Need ${breakEven} summer kids to break even. Currently enrolled: ${summerKids}.`;
+
+  // Baseline comparison
+  const baseRev = 50*150*10 + 30*85*39;
+  const baseExp = 106600 + 18000 + 8500 + 6500; // corrected baseline
+  const baseSurplus = baseRev - baseExp;
+  const revDiff = grossRevenue - baseRev;
+  const expDiff = totalExpenses - baseExp;
+  const surplusDiff = netSurplus - baseSurplus;
+
+  const dRev = document.getElementById('d_rev');
+  dRev.textContent = fmtDiff(revDiff);
+  dRev.style.color = revDiff >= 0 ? '#1D6A3A' : '#c0392b';
+  const dExp = document.getElementById('d_exp');
+  dExp.textContent = fmtDiff(expDiff);
+  dExp.style.color = expDiff <= 0 ? '#1D6A3A' : '#c0392b';
+  const dSurplus = document.getElementById('d_surplus');
+  dSurplus.textContent = fmtDiff(surplusDiff);
+  dSurplus.style.color = surplusDiff >= 0 ? '#1D6A3A' : '#c0392b';
+  document.getElementById('d_break').textContent = breakEven + ' summer kids';
+
+  // Dynamic forecast table at current rates/expenses
+  const scenarios = [
+    { sl: 20, al: 20, label: '20 / 20 (Break Even range)' },
+    { sl: 30, al: 25, label: '30 / 25 (Stability)' },
+    { sl: 40, al: 28, label: '40 / 28 (Growth)' },
+    { sl: 50, al: 30, label: '50 / 30 (Goal) ★' },
+  ];
+  scenarios.forEach((s, i) => {
+    const r = computeRevenue(s.sl, summerRate, s.al, afterRate);
+    const surplus = r.grossRevenue - totalExpenses;
+    const benefit = surplus + salarySavings;
+    const n = i + 1;
+    document.getElementById('fc' + n + '_label').textContent = s.label;
+    document.getElementById('fc' + n + '_rev').textContent = fmt(r.grossRevenue);
+    const sEl2 = document.getElementById('fc' + n + '_sur');
+    sEl2.textContent = fmt(surplus);
+    sEl2.style.color = surplus >= 0 ? '#1D6A3A' : '#c0392b';
+    document.getElementById('fc' + n + '_ben').textContent = fmt(benefit);
+  });
+}
+
+calc();
+</script>
+</body>
+</html>
